@@ -1,7 +1,7 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,6 +9,7 @@ from backend.api.pagination import paginate
 from backend.core.db import get_async_session
 from backend.core.exceptions import ConflictError, NotFoundError
 from backend.models.author import Author
+from backend.models.book import Book
 from backend.schemas.author import AuthorCreate, AuthorRead, AuthorUpdate
 from backend.schemas.pagination import Page
 
@@ -51,44 +52,122 @@ async def create_author(
 @router.get(
     '',
     response_model=Page[AuthorRead] | list[AuthorRead],
+    summary='Список авторов',
 )
 async def get_authors(
     search: str | None = Query(
-        default=None, description='Поиск по ФИО автора'
+        default=None,
+        description='Часть полного имени или биографии без учёта регистра.',
     ),
-    limit: int | None = Query(default=None, ge=1, le=100),
-    offset: int | None = Query(default=None, ge=0),
+    full_name: str | None = Query(
+        default=None,
+        description='Полное имя автора целиком.',
+    ),
+    birth_year: int | None = Query(
+        default=None,
+        description='Точный год рождения.',
+    ),
+    birth_year_from: int | None = Query(
+        default=None,
+        description='Минимальный год рождения включительно.',
+    ),
+    birth_year_to: int | None = Query(
+        default=None,
+        description='Максимальный год рождения включительно.',
+    ),
+    book_id: int | None = Query(
+        default=None,
+        description='ID книги, автор которой должен попасть в результат.',
+    ),
+    sort_by: Literal['id', 'full_name', 'birth_year'] = Query(
+        default='full_name',
+        description='Поле сортировки результатов.',
+    ),
+    sort_order: Literal['asc', 'desc'] = Query(
+        default='asc',
+        description='По возрастанию (asc) или по убыванию (desc).',
+    ),
+    limit: int | None = Query(
+        default=None, ge=1, le=100,
+        description='Размер списка при пагинации через limit и offset.',
+    ),
+    offset: int | None = Query(
+        default=None, ge=0,
+        description='Число записей, пропускаемых после сортировки.',
+    ),
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=10, ge=1, le=100),
-    sort_by: Literal['id', 'full_name', 'birth_year'] = Query(default='full_name'),
-    sort_order: Literal['asc', 'desc'] = Query(default='asc'),
     session: AsyncSession = Depends(get_async_session),
 ) -> dict | list[Author]:
-    """
-    Возвращает список авторов.
+    """Поиск применяется вместе с фильтрами.
+
+    Пробелы по краям поисковой строки игнорируются. Пустая строка
+    отключает поиск. Некорректный диапазон лет возвращает HTTP 422.
+
+    При равных значениях поля сортировки записи упорядочиваются по ID.
+    При передаче limit или offset ответ содержит список записей.
+    В остальных случаях возвращается страница с общим числом записей.
     """
     statement = select(Author)
 
-    if search:
-        statement = statement.where(Author.full_name.ilike(f'%{search}%'))
+    # 1. Фильтрация
+    if full_name is not None:
+        statement = statement.where(Author.full_name == full_name)
 
-    # Старые запросы фронтенда остаются совместимыми: возвращаем массив.
+    if birth_year is not None:
+        statement = statement.where(Author.birth_year == birth_year)
+
+    if birth_year_from is not None:
+        statement = statement.where(Author.birth_year >= birth_year_from)
+
+    if birth_year_to is not None:
+        statement = statement.where(Author.birth_year <= birth_year_to)
+
+    if book_id is not None:
+        statement = statement.where(Author.books.any(Book.id == book_id))
+
+    # Проверка диапазона
+    if (
+        birth_year_from is not None
+        and birth_year_to is not None
+        and birth_year_from > birth_year_to
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail='Некорректный диапазон годов рождения',
+        )
+
+    # 2. Поиск
+    if search and search.strip():
+        pattern = f'%{search.strip()}%'
+
+        statement = statement.where(
+            or_(
+                Author.full_name.ilike(pattern),
+                Author.bio.ilike(pattern),
+            )
+        )
+
+    sort_column = getattr(Author, sort_by)
+
     if limit is not None or offset is not None:
-        statement = statement.order_by(Author.full_name, Author.id)
+        order = (
+            sort_column.desc() if sort_order == 'desc' else sort_column.asc()
+        )
         result = await session.execute(
-            statement.limit(limit if limit is not None else 20)
+            statement.order_by(order, Author.id.asc())
+            .limit(limit if limit is not None else 20)
             .offset(offset if offset is not None else 0)
         )
         return list(result.scalars().all())
 
-    # Новый формат для практической работы.
     return await paginate(
         session,
         statement,
         model=Author,
         page=page,
         per_page=per_page,
-        sort_column=getattr(Author, sort_by),
+        sort_column=sort_column,
         sort_order=sort_order,
     )
 

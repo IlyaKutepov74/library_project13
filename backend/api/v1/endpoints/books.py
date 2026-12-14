@@ -1,14 +1,14 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.pagination import paginate
 from backend.core.db import get_async_session
 from backend.core.exceptions import NotFoundError
 from backend.models.author import Author
-from backend.models.book import Book, book_category
+from backend.models.book import Book, book_category, book_genre
 from backend.schemas.book import BookCreate, BookRead, BookUpdate
 from backend.schemas.pagination import Page
 
@@ -56,48 +56,137 @@ async def create_book(
     summary='Список книг',
 )
 async def get_books(
-    search: str | None = Query(default=None, description='Поиск по названию книги'),
-    author_id: int | None = Query(default=None, description='Фильтр по автору'),
-    category_id: int | None = Query(default=None, description='Фильтр по категории'),
-    pub_year: int | None = Query(default=None, description='Фильтр по году издания'),
-    limit: int | None = Query(default=None, ge=1, le=100),
-    offset: int | None = Query(default=None, ge=0),
+    search: str | None = Query(
+        default=None,
+        description='Часть названия или описания книги без учёта регистра.',
+    ),
+    title: str | None = Query(
+        default=None,
+        description='Точное название книги.',
+    ),
+    author_id: int | None = Query(
+        default=None,
+        description='ID автора книги.',
+    ),
+    category_id: int | None = Query(
+        default=None,
+        description='ID категории, к которой относится книга.',
+    ),
+    genre_id: int | None = Query(
+        default=None,
+        description='ID жанра книги.',
+    ),
+    pub_year: int | None = Query(
+        default=None,
+        description='Точный год издания.',
+    ),
+    pub_year_from: int | None = Query(
+        default=None,
+        description='Минимальный год издания включительно.',
+    ),
+    pub_year_to: int | None = Query(
+        default=None,
+        description='Максимальный год издания включительно.',
+    ),
+    sort_by: Literal['id', 'title', 'pub_year', 'author_id'] = Query(
+        default='id',
+        description='Поле сортировки результатов.',
+    ),
+    sort_order: Literal['asc', 'desc'] = Query(
+        default='asc',
+        description='По возрастанию (asc) или по убыванию (desc).',
+    ),
+    limit: int | None = Query(
+        default=None, ge=1, le=100,
+        description='Размер списка при пагинации через limit и offset.',
+    ),
+    offset: int | None = Query(
+        default=None, ge=0,
+        description='Число записей, пропускаемых после сортировки.',
+    ),
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=10, ge=1, le=100),
-    sort_by: Literal['id', 'title', 'pub_year', 'author_id'] = Query(default='id'),
-    sort_order: Literal['asc', 'desc'] = Query(default='asc'),
     session: AsyncSession = Depends(get_async_session),
 ) -> dict | list[Book]:
+    """Поиск применяется вместе с фильтрами.
+
+    Пробелы по краям поисковой строки игнорируются. Пустая строка
+    отключает поиск. Некорректный диапазон лет возвращает HTTP 422.
+
+    При равных значениях поля сортировки записи упорядочиваются по ID.
+    При передаче limit или offset ответ содержит список записей.
+    В остальных случаях возвращается страница с общим числом записей.
+    """
     statement = select(Book)
 
-    if search:
-        statement = statement.where(Book.title.ilike(f'%{search}%'))
+    # 1. Фильтрация
+    if title is not None:
+        statement = statement.where(Book.title == title)
+
     if author_id is not None:
         statement = statement.where(Book.author_id == author_id)
+
     if pub_year is not None:
         statement = statement.where(Book.pub_year == pub_year)
+
+    if pub_year_from is not None:
+        statement = statement.where(Book.pub_year >= pub_year_from)
+
+    if pub_year_to is not None:
+        statement = statement.where(Book.pub_year <= pub_year_to)
+
     if category_id is not None:
-        statement = statement.join(book_category, Book.id == book_category.c.book_id).where(
+        statement = statement.join(book_category).where(
             book_category.c.category_id == category_id
         )
 
-    # Старые запросы фронтенда остаются совместимыми: возвращаем массив.
+    if genre_id is not None:
+        statement = statement.join(book_genre).where(
+            book_genre.c.genre_id == genre_id
+        )
+
+    # Проверка диапазона издания
+    if (
+        pub_year_from is not None
+        and pub_year_to is not None
+        and pub_year_from > pub_year_to
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail='Некорректный диапазон годов издания',
+        )
+
+    # 2. Поиск
+    if search and search.strip():
+        pattern = f'%{search.strip()}%'
+
+        statement = statement.where(
+            or_(
+                Book.title.ilike(pattern),
+                Book.description.ilike(pattern),
+            )
+        )
+
+    sort_column = getattr(Book, sort_by)
+
     if limit is not None or offset is not None:
-        statement = statement.order_by(Book.id)
+        order = (
+            sort_column.desc() if sort_order == 'desc' else sort_column.asc()
+        )
         result = await session.execute(
-            statement.limit(limit if limit is not None else 20)
+            statement.order_by(order, Book.id.asc())
+            .limit(limit if limit is not None else 20)
             .offset(offset if offset is not None else 0)
         )
         return list(result.scalars().all())
 
-    # Новый формат для практической работы.
     return await paginate(
         session,
         statement,
         model=Book,
         page=page,
         per_page=per_page,
-        sort_column=getattr(Book, sort_by),
+        sort_column=sort_column,
         sort_order=sort_order,
     )
 
