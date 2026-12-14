@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import Message from '../components/Message.jsx';
+import Message from '../components/Message.js';
 import { register } from '../services/auth.js';
 import { getErrorMessage } from '../utils/error.js';
 

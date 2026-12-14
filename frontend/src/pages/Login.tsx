@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
-import Message from '../components/Message.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import Message from '../components/Message.js';
+import { useAuth } from '../context/AuthContext.js';
 import { getErrorMessage } from '../utils/error.js';
 
 function Login() {

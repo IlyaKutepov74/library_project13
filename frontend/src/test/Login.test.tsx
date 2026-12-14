@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
 
-import { AuthContext } from '../context/AuthContext.jsx';
-import Login from '../pages/Login.jsx';
+import { AuthContext } from '../context/AuthContext.js';
+import Login from '../pages/Login.js';
 
 test('на странице есть поля логин и пароль', () => {
   const authValue = {

@@ -1,15 +1,15 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 
-import Layout from './components/Layout.jsx';
-import ProtectedRoute from './components/ProtectedRoute.jsx';
-import BookDetail from './pages/BookDetail.jsx';
-import Books from './pages/Books.jsx';
-import Favorites from './pages/Favorites.jsx';
-import Home from './pages/Home.jsx';
-import Login from './pages/Login.jsx';
-import NotFound from './pages/NotFound.jsx';
-import Profile from './pages/Profile.jsx';
-import Register from './pages/Register.jsx';
+import Layout from './components/Layout';
+import ProtectedRoute from './components/ProtectedRoute';
+import BookDetail from './pages/BookDetail';
+import Books from './pages/Books';
+import Favorites from './pages/Favorites';
+import Home from './pages/Home';
+import Login from './pages/Login';
+import NotFound from './pages/NotFound';
+import Profile from './pages/Profile';
+import Register from './pages/Register';
 
 function App() {
   return (

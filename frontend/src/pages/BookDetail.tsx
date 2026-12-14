@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import Loader from '../components/Loader.jsx';
-import Message from '../components/Message.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import Loader from '../components/Loader.js';
+import Message from '../components/Message.js';
+import { useAuth } from '../context/AuthContext.js';
 import { deleteBook, getBook } from '../services/books.js';
 import { getAuthor } from '../services/catalog.js';
 import { addFavorite } from '../services/favorites.js';

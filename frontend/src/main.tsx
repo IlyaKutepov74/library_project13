@@ -2,8 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 
-import App from './App.jsx';
-import { AuthProvider } from './context/AuthContext.jsx';
+import App from './App.js';
+import { AuthProvider } from './context/AuthContext.js';
 import { registerServiceWorker } from './serviceWorkerRegistration.js';
 import './styles/index.css';
 

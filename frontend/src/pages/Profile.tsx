@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import Message from '../components/Message.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import Message from '../components/Message.js';
+import { useAuth } from '../context/AuthContext.js';
 import { getFavorites } from '../services/favorites.js';
 import { changePassword } from '../services/auth.js';
 import { getErrorMessage } from '../utils/error.js';
