@@ -1,8 +1,13 @@
 {
   "root": true,
-  "env": { "browser": true, "es2021": true, "serviceworker": true },
+  "env": {
+    "browser": true,
+    "es2021": true,
+    "serviceworker": true
+  },
   "extends": [
     "eslint:recommended",
+    "plugin:@typescript-eslint/recommended",
     "plugin:react/recommended",
     "plugin:react/jsx-runtime",
     "plugin:react-hooks/recommended",
@@ -11,16 +16,32 @@
   "parserOptions": {
     "ecmaVersion": "latest",
     "sourceType": "module",
-    "ecmaFeatures": { "jsx": true }
+    "ecmaFeatures": {
+      "jsx": true
+    }
   },
-  "settings": { "react": { "version": "detect" } },
-  "plugins": ["react-refresh"],
+  "settings": {
+    "react": {
+      "version": "detect"
+    }
+  },
+  "plugins": [
+    "@typescript-eslint",
+    "react-refresh"
+  ],
   "rules": {
     "react-refresh/only-export-components": [
       "warn",
-      { "allowConstantExport": true }
+      {
+        "allowConstantExport": true
+      }
     ],
     "react/prop-types": "off"
   },
-  "ignorePatterns": ["dist", "node_modules", ".eslintrc.json"]
+  "ignorePatterns": [
+    "dist",
+    "node_modules",
+    ".eslintrc.json"
+  ],
+  "parser": "@typescript-eslint/parser"
 }
