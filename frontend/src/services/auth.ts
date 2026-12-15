@@ -1,25 +1,27 @@
 import api from '../api.js';
+import type {
+  ChangePasswordPayload,
+  LoginCredentials,
+  RegisterPayload,
+  TokenResponse,
+} from '../types.js';
 
-// Регистрация нового пользователя.
-export async function register(payload) {
+export async function register(payload: RegisterPayload): Promise<unknown> {
   const { data } = await api.post('/users/register', payload);
   return data;
 }
 
-// Вход пользователя. Возвращает { access_token, token_type }.
-export async function login(credentials) {
-  const { data } = await api.post('/users/login', credentials);
+export async function login(credentials: LoginCredentials): Promise<TokenResponse> {
+  const { data } = await api.post<TokenResponse>('/users/login', credentials);
   return data;
 }
 
-// Смена пароля.
-export async function changePassword(payload) {
+export async function changePassword(payload: ChangePasswordPayload): Promise<unknown> {
   const { data } = await api.post('/users/change-password', payload);
   return data;
 }
 
-// Обновление токена.
-export async function refreshToken(token) {
-  const { data } = await api.post('/users/refresh-token', { token });
+export async function refreshToken(token: string): Promise<TokenResponse> {
+  const { data } = await api.post<TokenResponse>('/users/refresh-token', { token });
   return data;
 }

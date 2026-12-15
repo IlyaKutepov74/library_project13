@@ -1,24 +1,21 @@
 import api from '../api.js';
+import type { Book, BookCreate, ListParams } from '../types.js';
 
-// Список книг с фильтрами и пагинацией.
-export async function getBooks(params = {}) {
-  const { data } = await api.get('/books', { params });
+export async function getBooks(params: ListParams = {}): Promise<Book[]> {
+  const { data } = await api.get<Book[]>('/books', { params });
   return data;
 }
 
-// Получить книгу по ID.
-export async function getBook(id) {
-  const { data } = await api.get(`/books/${id}`);
+export async function getBook(id: number): Promise<Book> {
+  const { data } = await api.get<Book>(`/books/${id}`);
   return data;
 }
 
-// Создать книгу.
-export async function createBook(payload) {
-  const { data } = await api.post('/books', payload);
+export async function createBook(payload: BookCreate): Promise<Book> {
+  const { data } = await api.post<Book>('/books', payload);
   return data;
 }
 
-// Удалить книгу.
-export async function deleteBook(id) {
+export async function deleteBook(id: number): Promise<void> {
   await api.delete(`/books/${id}`);
 }

@@ -10,13 +10,14 @@ import {
 
 import { AUTH_LOGOUT_EVENT, TOKEN_KEY } from '../api';
 import * as authService from '../services/auth';
+import type { LoginCredentials, TokenResponse } from '../types';
 
 // Типизируем объект, который будет лежать в контексте
 export interface AuthContextType {
   token: string | null;
   userId: number | null;
   isAuthenticated: boolean;
-  login: (credentials: Record<string, string>) => Promise<{ access_token: string }>;
+  login: (credentials: LoginCredentials) => Promise<TokenResponse>;
   logout: () => void;
 }
 
@@ -36,7 +37,7 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
 
-  const login = useCallback(async (credentials: Record<string, string>) => {
+  const login = useCallback(async (credentials: LoginCredentials) => {
     const data = await authService.login(credentials);
     localStorage.setItem(TOKEN_KEY, data.access_token);
     setToken(data.access_token);

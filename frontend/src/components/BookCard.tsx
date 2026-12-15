@@ -1,11 +1,5 @@
 import { Link } from 'react-router-dom';
-
-export interface Book {
-  id: number;
-  title: string;
-  pub_year: number;
-  author_id: number;
-}
+import type { Book } from '../types.js';
 
 interface BookCardProps {
   book: Book;

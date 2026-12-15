@@ -7,6 +7,7 @@ import { AuthContext } from '../context/AuthContext';
 import Books from '../pages/Books';
 import { getBooks } from '../services/books';
 import { getAuthors, getCategories, getGenres } from '../services/catalog';
+import type { Book, ListParams } from '../types';
 
 vi.mock('../services/books');
 vi.mock('../services/catalog');
@@ -43,13 +44,15 @@ beforeEach(() => {
 
 test('после сброса запоздавший ответ поиска не меняет каталог', async () => {
   const user = userEvent.setup();
-  let finishSearch: ((value: unknown) => void) | undefined;
-  const search = new Promise((resolve) => {
+  let finishSearch: ((value: Book[]) => void) | undefined;
+  const search = new Promise<Book[]>((resolve) => {
     finishSearch = resolve;
   });
 
-  mockedGetBooks.mockImplementation((params?: { search?: string }) =>
-    params?.search ? (search as Promise<any>) : Promise.resolve([{ id: 1, title: 'Атлас', pub_year: 2020, author_id: 1 }])
+  mockedGetBooks.mockImplementation((params?: ListParams) =>
+    params?.search
+      ? search
+      : Promise.resolve([{ id: 1, title: 'Атлас', pub_year: 2020, author_id: 1 }])
   );
 
   renderBooks();

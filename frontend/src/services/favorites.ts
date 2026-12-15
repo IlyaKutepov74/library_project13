@@ -1,18 +1,16 @@
 import api from '../api.js';
+import type { Favorite, FavoriteCreate } from '../types.js';
 
-// Список избранного.
-export async function getFavorites() {
-  const { data } = await api.get('/favorites/');
+export async function getFavorites(): Promise<Favorite[]> {
+  const { data } = await api.get<Favorite[]>('/favorites/');
   return data;
 }
 
-// Добавить книгу в избранное.
-export async function addFavorite(payload) {
-  const { data } = await api.post('/favorites/', payload);
+export async function addFavorite(payload: FavoriteCreate): Promise<Favorite> {
+  const { data } = await api.post<Favorite>('/favorites/', payload);
   return data;
 }
 
-// Удалить из избранного.
-export async function removeFavorite(id) {
+export async function removeFavorite(id: number): Promise<void> {
   await api.delete(`/favorites/${id}`);
 }

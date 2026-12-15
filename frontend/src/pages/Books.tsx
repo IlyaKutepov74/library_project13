@@ -8,29 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { getAuthors, getCategories, getGenres } from '../services/catalog';
 import { createBook, getBooks } from '../services/books';
 import { getErrorMessage } from '../utils/error';
-
-interface Author {
-  id: number;
-  full_name: string;
-}
-
-interface Category {
-  id: number;
-  name: string;
-}
-
-interface Genre {
-  id: number;
-  name: string;
-}
-
-interface Book {
-  id: number;
-  title: string;
-  pub_year: number;
-  author_id: number;
-  description?: string | null;
-}
+import type { Author, Book, Category, Genre } from '../types';
 
 interface Filters {
   search: string;

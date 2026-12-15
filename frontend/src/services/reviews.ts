@@ -1,13 +1,12 @@
 import api from '../api.js';
+import type { Review, ReviewCreate } from '../types.js';
 
-// Список отзывов.
-export async function getReviews() {
-  const { data } = await api.get('/reviews/');
+export async function getReviews(): Promise<Review[]> {
+  const { data } = await api.get<Review[]>('/reviews/');
   return data;
 }
 
-// Создать отзыв.
-export async function createReview(payload) {
-  const { data } = await api.post('/reviews/', payload);
+export async function createReview(payload: ReviewCreate): Promise<Review> {
+  const { data } = await api.post<Review>('/reviews/', payload);
   return data;
 }
