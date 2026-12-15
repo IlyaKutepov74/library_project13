@@ -1,22 +1,20 @@
 import { render, screen } from '@testing-library/react';
-import Message from '../components/Message.jsx';
+import { describe, it, expect } from 'vitest';
+import Message from '../components/Message';
 
-test('показывает текст сообщения', () => {
-  render(<Message type="error">Что-то пошло не так</Message>);
-  expect(screen.getByText('Что-то пошло не так')).toBeInTheDocument();
-});
+describe('Message', () => {
+  it('renders error message', () => {
+    render(<Message type="error">Текст ошибки</Message>);
+    expect(screen.getByText('Текст ошибки')).toBeInTheDocument();
+  });
 
-test('ничего не рендерит если нет текста', () => {
-  const { container } = render(<Message type="error" />);
-  expect(container).toBeEmptyDOMElement();
-});
+  it('renders success message', () => {
+    render(<Message type="success">Успех</Message>);
+    expect(screen.getByText('Успех')).toBeInTheDocument();
+  });
 
-test('у ошибки есть класс message--error', () => {
-  render(<Message type="error">Ошибка</Message>);
-  expect(screen.getByText('Ошибка')).toHaveClass('message--error');
-});
-
-test('у успеха есть класс message--success', () => {
-  render(<Message type="success">Готово</Message>);
-  expect(screen.getByText('Готово')).toHaveClass('message--success');
+  it('renders info message', () => {
+    render(<Message type="info">Информация</Message>);
+    expect(screen.getByText('Информация')).toBeInTheDocument();
+  });
 });

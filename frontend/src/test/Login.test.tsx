@@ -1,10 +1,10 @@
+import { test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { vi } from 'vitest';
 
-import { AuthContext } from '../context/AuthContext.js';
-import Login from '../pages/Login.js';
+import { AuthContext } from '../context/AuthContext';
+import Login from '../pages/Login';
 
 test('на странице есть поля логин и пароль', () => {
   const authValue = {

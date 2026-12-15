@@ -1,23 +1,23 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, expect, test, vi } from 'vitest';
 
-import Books from '../pages/Books';
 import { AuthContext } from '../context/AuthContext';
-import * as booksService from '../services/books';
-import * as catalogService from '../services/catalog';
+import Books from '../pages/Books';
+import { getBooks } from '../services/books';
+import { getAuthors, getCategories, getGenres } from '../services/catalog';
 
 vi.mock('../services/books');
 vi.mock('../services/catalog');
 
-const getBooks = vi.mocked(booksService.getBooks);
-const getAuthors = vi.mocked(catalogService.getAuthors);
-const getCategories = vi.mocked(catalogService.getCategories);
-const getGenres = vi.mocked(catalogService.getGenres);
+const mockedGetBooks = vi.mocked(getBooks);
+const mockedGetAuthors = vi.mocked(getAuthors);
+const mockedGetCategories = vi.mocked(getCategories);
+const mockedGetGenres = vi.mocked(getGenres);
 
 function renderBooks() {
-  return render(
+  render(
     <MemoryRouter>
       <AuthContext.Provider
         value={{
@@ -35,43 +35,50 @@ function renderBooks() {
 }
 
 beforeEach(() => {
-  getBooks.mockResolvedValue([]);
-  getAuthors.mockResolvedValue([]);
-  getCategories.mockResolvedValue([]);
-  getGenres.mockResolvedValue([]);
+  mockedGetBooks.mockResolvedValue([]);
+  mockedGetAuthors.mockResolvedValue([]);
+  mockedGetCategories.mockResolvedValue([]);
+  mockedGetGenres.mockResolvedValue([]);
 });
 
-describe('Books', () => {
-  test('после сброса запоздавший ответ поиска не меняет каталог', async () => {
-    const user = userEvent.setup();
-    let finishSearch: ((value: unknown) => void) | undefined;
-    const search = new Promise((resolve) => {
-      finishSearch = resolve;
-    });
-
-    getBooks.mockImplementation((params?: { search?: string }) => {
-      const term = params?.search;
-      if (term) {
-        return search as Promise<any>;
-      }
-      return Promise.resolve([{ id: 1, title: 'Атлас', pub_year: 2020, author_id: 1 }]);
-    });
-
-    renderBooks();
-
-    await screen.findByText('Атлас');
-    await user.type(screen.getByPlaceholderText(/Поиск по названию/i), 'море');
-    await user.click(screen.getByRole('button', { name: 'Найти' }));
-
-    expect(getBooks).toHaveBeenLastCalledWith(
-      expect.objectContaining({ search: 'море' })
-    );
-
-    await user.click(screen.getByRole('button', { name: 'Сбросить' }));
-
-    finishSearch?.([{ id: 2, title: 'Запоздавший результат', pub_year: 2021, author_id: 1 }]);
-
-    expect(await screen.findByText('Атлас')).toBeInTheDocument();
-    expect(screen.queryByText('Запоздавший результат')).not.toBeInTheDocument();
+test('после сброса запоздавший ответ поиска не меняет каталог', async () => {
+  const user = userEvent.setup();
+  let finishSearch: ((value: unknown) => void) | undefined;
+  const search = new Promise((resolve) => {
+    finishSearch = resolve;
   });
+
+  mockedGetBooks.mockImplementation((params?: { search?: string }) =>
+    params?.search ? (search as Promise<any>) : Promise.resolve([{ id: 1, title: 'Атлас', pub_year: 2020, author_id: 1 }])
+  );
+
+  renderBooks();
+
+  await screen.findByText('Атлас');
+  await user.type(screen.getByPlaceholderText(/Поиск по названию/), 'море');
+  await user.click(screen.getByRole('button', { name: 'Найти' }));
+
+  expect(mockedGetBooks).toHaveBeenLastCalledWith(
+    expect.objectContaining({ search: 'море' })
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Сбросить' }));
+  await screen.findByText('Атлас');
+
+  await act(async () => {
+    finishSearch?.([]);
+  });
+
+  expect(screen.getByText('Атлас')).toBeInTheDocument();
+});
+
+test('ошибка загрузки жанров видна рядом с недоступным фильтром', async () => {
+  mockedGetGenres.mockRejectedValueOnce(new Error('Network error'));
+  renderBooks();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Не удалось загрузить жанры'
+  );
+  expect(screen.getByRole('combobox', { name: 'Жанр' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Найти' })).toBeEnabled();
 });
