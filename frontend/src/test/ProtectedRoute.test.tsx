@@ -1,9 +1,9 @@
+import { test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { vi } from 'vitest';
 
-import { AuthContext } from '../context/AuthContext.jsx';
-import ProtectedRoute from '../components/ProtectedRoute.jsx';
+import { AuthContext } from '../context/AuthContext';
+import ProtectedRoute from '../components/ProtectedRoute';
 
 test('авторизованный пользователь видит страницу', () => {
   const authValue = {

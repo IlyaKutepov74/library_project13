@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 
 // Базовый URL API. В production (nginx) и в dev (vite proxy) используется
 // относительный путь '/api/v1', который проксируется на бэкенд.
@@ -19,7 +19,7 @@ export const TOKEN_KEY = 'library_token';
 export const AUTH_LOGOUT_EVENT = 'auth:logout';
 
 // Интерцептор запросов: добавляем токен авторизации, если он есть.
-api.interceptors.request.use((config) => {
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = localStorage.getItem(TOKEN_KEY);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -29,9 +29,9 @@ api.interceptors.request.use((config) => {
 
 // Интерцептор ответов: при 401 очищаем токен.
 api.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response && error.response.status === 401) {
+  (response: AxiosResponse) => response,
+  (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
       localStorage.removeItem(TOKEN_KEY);
       // Уведомляем AuthContext, чтобы он сбросил состояние авторизации.
       window.dispatchEvent(new Event(AUTH_LOGOUT_EVENT));

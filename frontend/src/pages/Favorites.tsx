@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import Loader from '../components/Loader.jsx';
-import Message from '../components/Message.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import Loader from '../components/Loader.js';
+import Message from '../components/Message.js';
+import { useAuth } from '../context/AuthContext.js';
 import { getBook } from '../services/books.js';
 import { getFavorites, removeFavorite } from '../services/favorites.js';
 import { getErrorMessage } from '../utils/error.js';
+import type { Book, Favorite } from '../types.js';
 
 function Favorites() {
   const { userId } = useAuth();
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState<Array<Favorite & { book: Book | null }>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -42,7 +43,7 @@ function Favorites() {
     load();
   }, [load]);
 
-  const handleRemove = async (id) => {
+  const handleRemove = async (id: number) => {
     try {
       await removeFavorite(id);
       setItems((prev) => prev.filter((item) => item.id !== id));

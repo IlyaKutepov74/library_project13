@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
 
-import Message from '../components/Message.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import Message from '../components/Message.js';
+import { useAuth } from '../context/AuthContext.js';
 import { getFavorites } from '../services/favorites.js';
 import { changePassword } from '../services/auth.js';
 import { getErrorMessage } from '../utils/error.js';
+import type { ChangePasswordPayload } from '../types.js';
 
 function Profile() {
   const { userId } = useAuth();
@@ -49,7 +51,7 @@ function Profile() {
 }
 
 function ChangePasswordForm() {
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<ChangePasswordPayload>({
     username: '',
     old_password: '',
     new_password: '',
@@ -58,12 +60,12 @@ function ChangePasswordForm() {
   const [success, setSuccess] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const handleChange = (event) => {
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
     setSuccess('');

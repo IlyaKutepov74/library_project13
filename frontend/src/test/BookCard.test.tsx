@@ -1,6 +1,7 @@
+import { test, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import BookCard from '../components/BookCard.jsx';
+import BookCard from '../components/BookCard';
 
 const book = { id: 1, title: 'Мастер и Маргарита', pub_year: 1967, author_id: 2 };
 

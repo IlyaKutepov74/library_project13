@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
-import Loader from '../components/Loader.jsx';
-import Message from '../components/Message.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import Loader from '../components/Loader.js';
+import Message from '../components/Message.js';
+import { useAuth } from '../context/AuthContext.js';
 import { deleteBook, getBook } from '../services/books.js';
 import { getAuthor } from '../services/catalog.js';
 import { addFavorite } from '../services/favorites.js';
 import { createReview, getReviews } from '../services/reviews.js';
 import { getErrorMessage } from '../utils/error.js';
+import type { FormEvent, ChangeEvent } from 'react';
+import type { Author, Book, Review } from '../types.js';
 
 function BookDetail() {
   const { id } = useParams();
@@ -16,9 +18,9 @@ function BookDetail() {
   const navigate = useNavigate();
   const { isAuthenticated, userId } = useAuth();
 
-  const [book, setBook] = useState(null);
-  const [author, setAuthor] = useState(null);
-  const [reviews, setReviews] = useState([]);
+  const [book, setBook] = useState<Book | null>(null);
+  const [author, setAuthor] = useState<Author | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -68,6 +70,7 @@ function BookDetail() {
   }, [reviews]);
 
   const handleAddFavorite = async () => {
+    if (userId === null) return;
     setNotice('');
     setError('');
     try {
@@ -169,7 +172,7 @@ function BookDetail() {
           </ul>
         )}
 
-        {isAuthenticated && (
+        {isAuthenticated && userId !== null && (
           <ReviewForm
             bookId={bookId}
             userId={userId}
@@ -181,13 +184,19 @@ function BookDetail() {
   );
 }
 
-function ReviewForm({ bookId, userId, onCreated }) {
+interface ReviewFormProps {
+  bookId: number;
+  userId: number;
+  onCreated: () => void;
+}
+
+function ReviewForm({ bookId, userId, onCreated }: ReviewFormProps) {
   const [rating, setRating] = useState(5);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError('');
     setSaving(true);
@@ -214,7 +223,7 @@ function ReviewForm({ bookId, userId, onCreated }) {
       <Message type="error">{error}</Message>
       <label className="form__field">
         <span>Оценка</span>
-        <select value={rating} onChange={(e) => setRating(e.target.value)}>
+        <select value={rating} onChange={(e: ChangeEvent<HTMLSelectElement>) => setRating(Number(e.target.value))}>
           {[5, 4, 3, 2, 1].map((value) => (
             <option key={value} value={value}>
               {value}
@@ -227,7 +236,7 @@ function ReviewForm({ bookId, userId, onCreated }) {
         <textarea
           rows={3}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value)}
         />
       </label>
       <button type="submit" className="btn btn--primary" disabled={saving}>
