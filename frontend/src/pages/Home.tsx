@@ -29,7 +29,7 @@ function Home() {
       <section className="hero">
         <h1 className="hero__title">Электронная библиотека</h1>
         <p className="hero__subtitle">
-          Приложение для поиска, чтения и добавления книг с управлением
+          Добро пожаловать! Приложение для поиска, чтения и добавления книг с управлением
           избранным и личным кабинетом.
         </p>
         <div className="hero__actions">

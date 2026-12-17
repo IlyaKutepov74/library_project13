@@ -1,5 +1,8 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 
+import styles from './Layout.module.css';
+import Button from './ui/Button';
+
 import { useAuth } from '../context/AuthContext.js';
 
 function Layout() {
@@ -12,38 +15,37 @@ function Layout() {
   };
 
   return (
-    <div className="app">
-      <header className="header">
-        <div className="container header__inner">
-          <Link to="/" className="logo">
-            <span className="logo__icon">📚</span>
+    <div className={styles.app}>
+      <header className={styles.header}>
+        <div className={`container ${styles.header__inner}`}>
+          <Link to="/" className={styles.logo}>
+            <span className={styles.logo__icon}>📚</span>
             <span>Электронная библиотека</span>
           </Link>
-          <nav className="nav">
-            <NavLink to="/" end className="nav__link">
+          <nav className={styles.nav}>
+            <NavLink to="/" end className={styles.nav__link}>
               Главная
             </NavLink>
-            <NavLink to="/books" className="nav__link">
+            <NavLink to="/books" className={styles.nav__link}>
               Каталог
             </NavLink>
             {isAuthenticated && (
               <>
-                <NavLink to="/favorites" className="nav__link">
+                <NavLink to="/favorites" className={styles.nav__link}>
                   Избранное
                 </NavLink>
-                <NavLink to="/profile" className="nav__link">
+                <NavLink to="/profile" className={styles.nav__link}>
                   Профиль
                 </NavLink>
               </>
             )}
             {isAuthenticated ? (
-              <button
-                type="button"
-                className="btn btn--ghost"
+              <Button
+                variant="secondary"
                 onClick={handleLogout}
               >
                 Выйти
-              </button>
+              </Button>
             ) : (
               <NavLink to="/login" className="btn btn--primary">
                 Войти
@@ -53,11 +55,11 @@ function Layout() {
         </div>
       </header>
 
-      <main className="main container">
+      <main className={`container ${styles.main}`}>
         <Outlet />
       </main>
 
-      <footer className="footer">
+      <footer className={styles.footer}>
         <div className="container">
           <p>Электронная библиотека — поиск, чтение и добавление книг.</p>
         </div>

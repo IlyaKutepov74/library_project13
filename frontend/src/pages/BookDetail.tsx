@@ -135,6 +135,7 @@ function BookDetail() {
           <Message type="success">{notice}</Message>
           <Message type="error">{error}</Message>
           <div className="book-detail__actions">
+            {isAuthenticated && <Link to={`/books/${book.id}/edit`} className="btn btn--ghost">Редактировать</Link>}
             {isAuthenticated && (
               <button
                 type="button"

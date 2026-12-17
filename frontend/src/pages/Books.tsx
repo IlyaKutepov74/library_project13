@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 
+import { Link } from 'react-router-dom';
+import BookForm from '../components/BookForm';
+import Button from '../components/ui/Button';
+import Table from '../components/ui/Table';
+
 import BookCard from '../components/BookCard';
 import Loader from '../components/Loader';
 import Message from '../components/Message';
 import { useAuth } from '../context/AuthContext';
 import { getAuthors, getCategories, getGenres } from '../services/catalog';
-import { createBook, getBooks } from '../services/books';
+import { getBooks } from '../services/books';
 import { getErrorMessage } from '../utils/error';
 import type { Author, Book, Category, Genre } from '../types';
 
@@ -46,6 +51,7 @@ const DEFAULT_FILTERS: Filters = {
 function Books() {
   const { isAuthenticated } = useAuth();
 
+  const [tableView, setTableView] = useState(false);
   const [books, setBooks] = useState<Book[]>([]);
   const [authors, setAuthors] = useState<Author[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -147,6 +153,9 @@ function Books() {
     <div className="books-page">
       <div className="page-head">
         <h1>Каталог книг</h1>
+        <Button variant="secondary" onClick={() => setTableView((prev) => !prev)}>
+          {tableView ? 'Карточки' : 'Таблица'}
+        </Button>
       </div>
 
       <form className="filters card" onSubmit={handleFilterSubmit}>
@@ -261,13 +270,9 @@ function Books() {
           <option value="desc">По убыванию</option>
         </select>
 
-        <button type="submit" className="btn btn--primary">
-          Найти
-        </button>
+        <Button type="submit">Найти</Button>
 
-        <button type="button" className="btn btn--ghost" onClick={resetFilters}>
-          Сбросить
-        </button>
+        <Button variant="secondary" onClick={resetFilters}>Сбросить</Button>
       </form>
 
       <Message type="error">{error}</Message>
@@ -283,6 +288,12 @@ function Books() {
         <Loader />
       ) : books.length === 0 ? (
         <p className="empty">Книги не найдены.</p>
+      ) : tableView ? (
+        <Table<Book> data={books} rowKey={(book) => book.id} columns={[
+          { key: 'title', title: 'Название', render: (book) => <Link to={`/books/${book.id}`}>{book.title}</Link> },
+          { key: 'pub_year', title: 'Год издания' },
+          { key: 'author_id', title: 'Автор', render: (book) => authorsById[book.author_id] || `Автор #${book.author_id}` },
+        ]} />
       ) : (
         <div className="grid">
           {books.map((book) => (
@@ -320,109 +331,15 @@ function Books() {
 
 function AddBookForm({ authors, onCreated }: AddBookFormProps) {
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({
-    title: '',
-    pub_year: '',
-    author_id: '',
-    description: '',
-  });
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const handleChange = (
-    event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
-  ) => {
-    const { name, value } = event.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError('');
-    setSuccess('');
-    setSaving(true);
-    try {
-      await createBook({
-        title: form.title,
-        pub_year: Number(form.pub_year),
-        author_id: Number(form.author_id),
-        description: form.description || null,
-      });
-      setSuccess('Книга добавлена.');
-      setForm({ title: '', pub_year: '', author_id: '', description: '' });
-      onCreated();
-    } catch (err) {
-      setError(getErrorMessage(err, 'Не удалось добавить книгу'));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <div className="card add-book">
-      <button
-        type="button"
-        className="add-book__toggle"
-        onClick={() => setOpen((prev) => !prev)}
-      >
+      <button type="button" className="add-book__toggle" onClick={() => setOpen((prev) => !prev)}>
         {open ? '− Скрыть форму' : '+ Добавить книгу'}
       </button>
-      {open && (
-        <form className="form" onSubmit={handleSubmit}>
-          <Message type="error">{error}</Message>
-          <Message type="success">{success}</Message>
-          <div className="form__row">
-            <label className="form__field">
-              <span>Название</span>
-              <input
-                name="title"
-                value={form.title}
-                onChange={handleChange}
-                required
-              />
-            </label>
-            <label className="form__field">
-              <span>Год издания</span>
-              <input
-                name="pub_year"
-                type="number"
-                value={form.pub_year}
-                onChange={handleChange}
-                required
-              />
-            </label>
-          </div>
-          <label className="form__field">
-            <span>Автор</span>
-            <select
-              name="author_id"
-              value={form.author_id}
-              onChange={handleChange}
-              required
-            >
-              <option value="">Выберите автора</option>
-              {authors.map((author) => (
-                <option key={author.id} value={author.id}>
-                  {author.full_name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="form__field">
-            <span>Описание</span>
-            <textarea
-              name="description"
-              rows={3}
-              value={form.description}
-              onChange={handleChange}
-            />
-          </label>
-          <button type="submit" className="btn btn--primary" disabled={saving}>
-            {saving ? 'Сохранение...' : 'Сохранить'}
-          </button>
-        </form>
-      )}
+      <div hidden={!open}>
+        <BookForm authors={authors} onSaved={onCreated} />
+      </div>
+      {' '}<Link to="/books/new">Открыть отдельную форму</Link>
     </div>
   );
 }

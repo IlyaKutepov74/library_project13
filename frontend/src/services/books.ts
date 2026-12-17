@@ -19,3 +19,8 @@ export async function createBook(payload: BookCreate): Promise<Book> {
 export async function deleteBook(id: number): Promise<void> {
   await api.delete(`/books/${id}`);
 }
+
+export async function updateBook(id: number, payload: BookCreate): Promise<Book> {
+  const { data } = await api.put<Book>(`/books/${id}`, payload);
+  return data;
+}
