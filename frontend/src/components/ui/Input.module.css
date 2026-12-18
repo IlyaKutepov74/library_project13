@@ -1,0 +1,7 @@
+.field label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.field input.invalid { border-color: var(--color-danger); }
+.field span.error { color: var(--color-danger); }
