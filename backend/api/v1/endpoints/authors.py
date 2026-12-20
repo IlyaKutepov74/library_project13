@@ -92,11 +92,14 @@ async def get_authors(
         description='По возрастанию (asc) или по убыванию (desc).',
     ),
     limit: int | None = Query(
-        default=None, ge=1, le=100,
+        default=None,
+        ge=1,
+        le=100,
         description='Размер списка при пагинации через limit и offset.',
     ),
     offset: int | None = Query(
-        default=None, ge=0,
+        default=None,
+        ge=0,
         description='Число записей, пропускаемых после сортировки.',
     ),
     page: int = Query(default=1, ge=1),
@@ -256,6 +259,14 @@ async def delete_author(
     """
     author = await session.get(Author, author_id)
     author = author_or_404(author)
+
+    # Запрещаем удаление автора, у которого есть книги
+    statement = select(Book.id).where(Book.author_id == author_id).limit(1)
+
+    result = await session.execute(statement)
+
+    if result.scalar_one_or_none() is not None:
+        raise ConflictError('Нельзя удалить автора, у которого есть книги')
 
     # Защита: нельзя удалить автора, если есть связанные с ним данные
     try:
