@@ -1,13 +1,17 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.pagination import paginate
 from backend.core.db import get_async_session
-from backend.core.exceptions import ConflictError, NotFoundError
+from backend.core.exceptions import (
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
 from backend.models.author import Author
 from backend.models.book import Book
 from backend.schemas.author import AuthorCreate, AuthorRead, AuthorUpdate
@@ -132,10 +136,7 @@ async def get_authors(
         and birth_year_to is not None
         and birth_year_from > birth_year_to
     ):
-        raise HTTPException(
-            status_code=422,
-            detail='Некорректный диапазон годов рождения',
-        )
+        raise ValidationError('Некорректный диапазон годов рождения')
 
     # 2. Поиск
     if search and search.strip():

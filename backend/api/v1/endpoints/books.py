@@ -1,12 +1,12 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.pagination import paginate
 from backend.core.db import get_async_session
-from backend.core.exceptions import NotFoundError
+from backend.core.exceptions import NotFoundError, ValidationError
 from backend.models.author import Author
 from backend.models.book import Book, book_category, book_genre
 from backend.schemas.book import BookCreate, BookRead, BookUpdate
@@ -151,10 +151,7 @@ async def get_books(
         and pub_year_to is not None
         and pub_year_from > pub_year_to
     ):
-        raise HTTPException(
-            status_code=422,
-            detail='Некорректный диапазон годов издания',
-        )
+        raise ValidationError('Некорректный диапазон годов издания')
 
     # 2. Поиск
     if search and search.strip():

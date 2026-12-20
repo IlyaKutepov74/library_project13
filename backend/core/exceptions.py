@@ -18,6 +18,10 @@ class ConflictError(AppError):
     status_code = status.HTTP_409_CONFLICT
 
 
+class ValidationError(AppError):
+    status_code = 422
+
+
 class UnauthorizedError(AppError):
     status_code = status.HTTP_401_UNAUTHORIZED
 

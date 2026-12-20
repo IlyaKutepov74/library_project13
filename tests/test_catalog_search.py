@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from backend.api.v1.endpoints.authors import router as authors_router
 from backend.api.v1.endpoints.books import router as books_router
 from backend.core.db import get_async_session
+from backend.core.exceptions import register_exception_handlers
 from backend.models.author import Author
 from backend.models.book import Book, book_category, book_genre
 from backend.models.category import Category
@@ -38,6 +39,7 @@ def session():
 @pytest_asyncio.fixture
 async def client(session: Session) -> AsyncIterator[AsyncClient]:
     app = FastAPI()
+    register_exception_handlers(app)
     app.include_router(authors_router, prefix='/api/v1/authors')
     app.include_router(books_router, prefix='/api/v1/books')
     async_session = AsyncMock(spec=AsyncSession)
