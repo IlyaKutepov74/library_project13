@@ -8,6 +8,7 @@ import Loader from '../components/Loader';
 import Message from '../components/Message';
 
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 
 import {
     getAuthorsPage,
@@ -34,6 +35,7 @@ const DEFAULT_FILTERS = {
 function Authors() {
     // ===== Состояния =====
     const { isAuthenticated } = useAuth();
+    const { notify } = useNotification();
 
     const [data, setData] = useState<Page<Author> | null>(null);
     const [loading, setLoading] = useState(true);
@@ -92,14 +94,23 @@ function Authors() {
                 }
 
                 setData(result);
+                notify(
+                    `Найдено авторов: ${result.total}`,
+                    'info'
+                );
             })
             .catch((err) => {
                 if (!active) return;
 
                 setData(null);
-                setError(
-                    getErrorMessage(err, 'Не удалось загрузить авторов')
+
+                const message = getErrorMessage(
+                    err,
+                    'Не удалось загрузить авторов'
                 );
+
+                setError(message);
+                notify(message, 'error');
             })
             .finally(() => {
                 if (active) setLoading(false);
@@ -114,6 +125,7 @@ function Authors() {
         sortOrder,
         appliedFilters,
         refreshVersion,
+        notify,
     ]);
 
     // ===== Обработка фильтрации и поиска =====
@@ -182,6 +194,10 @@ function Authors() {
 
         try {
             await deleteAuthor(author.id);
+            notify(
+                `Автор «${author.full_name}» успешно удалён`,
+                'success'
+            );
 
             if (data?.items.length === 1 && page > 1) {
                 setPage((prev) => prev - 1);
@@ -189,8 +205,9 @@ function Authors() {
                 setRefreshVersion((prev) => prev + 1);
             }
         } catch (err) {
-            setError(
-                getErrorMessage(err, 'Не удалось удалить автора')
+            notify(
+                getErrorMessage(err, 'Не удалось удалить автора'),
+                'error'
             );
         } finally {
             setDeletingId(null);

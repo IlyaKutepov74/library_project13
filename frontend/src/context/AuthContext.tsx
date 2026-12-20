@@ -21,6 +21,7 @@ export interface AuthContextType {
   logout: () => void;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const AuthContext = createContext<AuthContextType | null>(null);
 
 // Извлекаем ID пользователя из токена формата "token_{id}".

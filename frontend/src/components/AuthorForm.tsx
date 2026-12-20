@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
-
 import Button from './ui/Button';
 import Input from './ui/Input';
 import Message from './Message';
@@ -11,6 +10,7 @@ import {
 } from '../services/catalog';
 
 import { getErrorMessage } from '../utils/error';
+import { useNotification } from '../context/NotificationContext';
 
 import type { Author, AuthorCreate } from '../types';
 
@@ -33,6 +33,8 @@ export default function AuthorForm({
     author,
     onSaved,
 }: AuthorFormProps) {
+    const { notify } = useNotification();
+
     const [form, setForm] = useState({
         full_name: author?.full_name ?? '',
         birth_year: author?.birth_year?.toString() ?? '',
@@ -105,15 +107,29 @@ export default function AuthorForm({
         try {
             if (author) {
                 await updateAuthor(author.id, payload);
+
+                notify(
+                    'Автор успешно обновлён',
+                    'success'
+                );
             } else {
                 await createAuthor(payload);
+
+                notify(
+                    'Автор успешно добавлен',
+                    'success'
+                );
             }
 
             onSaved();
         } catch (err) {
-            setError(
-                getErrorMessage(err, 'Не удалось сохранить автора')
+            const message = getErrorMessage(
+                err,
+                'Не удалось сохранить автора'
             );
+
+            setError(message);
+            notify(message, 'error');
         } finally {
             setSaving(false);
         }

@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { AuthContext } from '../context/AuthContext';
+import { NotificationProvider } from '../context/NotificationContext';
 import Books from '../pages/Books';
 import { getBooksPage } from '../services/books';
 import { getAuthors, getCategories, getGenres } from '../services/catalog';
@@ -29,7 +30,9 @@ function renderBooks(isAuthenticated = false) {
                     logout: vi.fn(),
                 }}
             >
-                <Books />
+                <NotificationProvider>
+                    <Books />
+                </NotificationProvider>
             </AuthContext.Provider>
         </MemoryRouter>
     );

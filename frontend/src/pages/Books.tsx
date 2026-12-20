@@ -10,6 +10,7 @@ import BookCard from '../components/BookCard';
 import Loader from '../components/Loader';
 import Message from '../components/Message';
 import { useAuth } from '../context/AuthContext';
+import { useNotification } from '../context/NotificationContext';
 import { getAuthors, getCategories, getGenres } from '../services/catalog';
 import { getBooksPage, deleteBook } from '../services/books';
 import { getErrorMessage } from '../utils/error';
@@ -57,6 +58,7 @@ const DEFAULT_FILTERS: Filters = {
 
 function Books() {
     const { isAuthenticated } = useAuth();
+    const { notify } = useNotification();
 
     const [tableView, setTableView] = useState(false);
     const [books, setBooks] = useState<Book[]>([]);
@@ -128,6 +130,7 @@ function Books() {
                 setBooks(data.items);
                 setTotalPages(data.total_pages);
                 setTotal(data.total);
+                notify(`Найдено книг: ${data.total}`, 'info');
             })
             .catch((err) => {
                 if (!active) return;
@@ -135,9 +138,13 @@ function Books() {
                 setBooks([]);
                 setTotal(0);
                 setTotalPages(0);
-                setError(
-                    getErrorMessage(err, 'Не удалось загрузить книги')
+                const message = getErrorMessage(
+                    err,
+                    'Не удалось загрузить книги'
                 );
+
+                setError(message);
+                notify(message, 'error');
             })
             .finally(() => {
                 if (active) setLoading(false);
@@ -146,7 +153,7 @@ function Books() {
         return () => {
             active = false;
         };
-    }, [appliedFilters, page, refreshVersion]);
+    }, [appliedFilters, page, refreshVersion, notify]);
 
     useEffect(() => {
         getAuthors({ limit: 100 })
@@ -244,6 +251,10 @@ function Books() {
 
         try {
             await deleteBook(book.id);
+            notify(
+                `Книга «${book.title}» успешно удалена`,
+                'success'
+            );
 
             // При удалении последней книги на текущей странице,
             // делаем переход на предыдущую страницу.
@@ -253,9 +264,12 @@ function Books() {
                 setRefreshVersion((prev) => prev + 1);
             }
         } catch (err) {
-            setError(
-                getErrorMessage(err, 'Не удалось удалить книгу')
+            const message = getErrorMessage(
+                err,
+                'Не удалось удалить книгу'
             );
+
+            notify(message, 'error');
         } finally {
             setDeletingId(null);
         }
