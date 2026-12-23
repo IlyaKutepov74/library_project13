@@ -73,7 +73,7 @@ function parseFiltersFromParams(params: URLSearchParams): Filters {
     title: params.get('title') ?? '',
     author_id: params.get('author_id') ?? '',
     category_id: params.get('category_id') ?? '',
-    genre_ids: params.getAll('genre_id'),
+    genre_ids: params.getAll('genre_id').slice(0, 1),
     pub_year: params.get('pub_year') ?? '',
     pub_year_from: params.get('pub_year_from') ?? '',
     pub_year_to: params.get('pub_year_to') ?? '',
@@ -128,7 +128,9 @@ function Books() {
     if (next.title) params.set('title', next.title);
     if (next.author_id) params.set('author_id', next.author_id);
     if (next.category_id) params.set('category_id', next.category_id);
-    next.genre_ids.forEach((id) => params.append('genre_id', id));
+    if (next.genre_ids.length > 0) {
+      params.set('genre_id', next.genre_ids[0]);
+    }
     if (next.pub_year) params.set('pub_year', next.pub_year);
     if (next.pub_year_from) params.set('pub_year_from', next.pub_year_from);
     if (next.pub_year_to) params.set('pub_year_to', next.pub_year_to);
@@ -156,7 +158,7 @@ function Books() {
     setLoading(true);
     setError('');
 
-    const params: BookListParams & { genre_ids?: number[] } = {
+    const params: BookListParams = {
       page,
       per_page: PAGE_SIZE,
       sort_by: appliedFilters.sort_by,
@@ -169,8 +171,8 @@ function Books() {
       category_id: appliedFilters.category_id
         ? Number(appliedFilters.category_id)
         : undefined,
-      genre_ids: appliedFilters.genre_ids.length
-        ? appliedFilters.genre_ids.map((id) => Number(id))
+      genre_id: appliedFilters.genre_ids.length
+        ? Number(appliedFilters.genre_ids[0])
         : undefined,
       pub_year: appliedFilters.pub_year
         ? Number(appliedFilters.pub_year)
@@ -251,13 +253,16 @@ function Books() {
   };
 
   const toggleGenre = (id: string) => {
-    setFilters((prev) => {
-      const exists = prev.genre_ids.includes(id);
-      const genre_ids = exists
-        ? prev.genre_ids.filter((g) => g !== id)
-        : [...prev.genre_ids, id];
-      return { ...prev, genre_ids };
-    });
+    const exists = filters.genre_ids[0] === id;
+    const genre_ids = exists ? [] : [id];
+    setFilters((prev) => ({ ...prev, genre_ids }));
+    updateParams({ genre_ids });
+  };
+
+  const handleGenreSelect = (id: string) => {
+    const genre_ids = id ? [id] : [];
+    setFilters((prev) => ({ ...prev, genre_ids }));
+    updateParams({ genre_ids });
   };
 
   const chips: FilterChip[] = useMemo(() => {
@@ -309,10 +314,7 @@ function Books() {
       result.push({
         key: `genre-${id}`,
         label: `Жанр: ${genre?.name || id}`,
-        onRemove: () =>
-          updateParams({
-            genre_ids: appliedFilters.genre_ids.filter((g) => g !== id),
-          }),
+        onRemove: () => updateParams({ genre_ids: [] }),
       });
     });
 
@@ -422,13 +424,9 @@ function Books() {
           aria-label="Жанр"
           disabled={genres === null}
           value={filters.genre_ids[0] ?? ''}
-          onChange={(e: ChangeEvent<HTMLSelectElement>) => {
-            const val = e.target.value;
-            setFilters((prev) => ({
-              ...prev,
-              genre_ids: val ? [val] : [],
-            }));
-          }}
+          onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+            handleGenreSelect(e.target.value)
+          }
         >
           <option value="">Все жанры</option>
           {genres?.map((genre) => (
