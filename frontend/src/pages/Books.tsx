@@ -33,7 +33,7 @@ interface Filters {
   title: string;
   author_id: string;
   category_id: string;
-  genre_ids: string[];
+  genre_id: string;
   pub_year: string;
   pub_year_from: string;
   pub_year_to: string;
@@ -53,7 +53,7 @@ const DEFAULT_FILTERS: Filters = {
   title: '',
   author_id: '',
   category_id: '',
-  genre_ids: [],
+  genre_id: '',
   pub_year: '',
   pub_year_from: '',
   pub_year_to: '',
@@ -73,7 +73,7 @@ function parseFiltersFromParams(params: URLSearchParams): Filters {
     title: params.get('title') ?? '',
     author_id: params.get('author_id') ?? '',
     category_id: params.get('category_id') ?? '',
-    genre_ids: params.getAll('genre_id').slice(0, 1),
+    genre_id: params.get('genre_id') ?? '',
     pub_year: params.get('pub_year') ?? '',
     pub_year_from: params.get('pub_year_from') ?? '',
     pub_year_to: params.get('pub_year_to') ?? '',
@@ -128,9 +128,7 @@ function Books() {
     if (next.title) params.set('title', next.title);
     if (next.author_id) params.set('author_id', next.author_id);
     if (next.category_id) params.set('category_id', next.category_id);
-    if (next.genre_ids.length > 0) {
-      params.set('genre_id', next.genre_ids[0]);
-    }
+    if (next.genre_id) params.set('genre_id', next.genre_id);
     if (next.pub_year) params.set('pub_year', next.pub_year);
     if (next.pub_year_from) params.set('pub_year_from', next.pub_year_from);
     if (next.pub_year_to) params.set('pub_year_to', next.pub_year_to);
@@ -171,8 +169,8 @@ function Books() {
       category_id: appliedFilters.category_id
         ? Number(appliedFilters.category_id)
         : undefined,
-      genre_id: appliedFilters.genre_ids.length
-        ? Number(appliedFilters.genre_ids[0])
+      genre_id: appliedFilters.genre_id
+        ? Number(appliedFilters.genre_id)
         : undefined,
       pub_year: appliedFilters.pub_year
         ? Number(appliedFilters.pub_year)
@@ -237,7 +235,7 @@ function Books() {
       title: filters.title,
       author_id: filters.author_id,
       category_id: filters.category_id,
-      genre_ids: filters.genre_ids,
+      genre_id: filters.genre_id,
       pub_year: filters.pub_year,
       pub_year_from: filters.pub_year_from,
       pub_year_to: filters.pub_year_to,
@@ -250,19 +248,6 @@ function Books() {
     setSearchInput('');
     setPage(1);
     setError('');
-  };
-
-  const toggleGenre = (id: string) => {
-    const exists = filters.genre_ids[0] === id;
-    const genre_ids = exists ? [] : [id];
-    setFilters((prev) => ({ ...prev, genre_ids }));
-    updateParams({ genre_ids });
-  };
-
-  const handleGenreSelect = (id: string) => {
-    const genre_ids = id ? [id] : [];
-    setFilters((prev) => ({ ...prev, genre_ids }));
-    updateParams({ genre_ids });
   };
 
   const chips: FilterChip[] = useMemo(() => {
@@ -309,14 +294,16 @@ function Books() {
       });
     }
 
-    appliedFilters.genre_ids.forEach((id) => {
-      const genre = genres?.find((g) => String(g.id) === id);
+    if (appliedFilters.genre_id) {
+      const genre = genres?.find(
+        (g) => String(g.id) === appliedFilters.genre_id
+      );
       result.push({
-        key: `genre-${id}`,
-        label: `Жанр: ${genre?.name || id}`,
-        onRemove: () => updateParams({ genre_ids: [] }),
+        key: `genre-${appliedFilters.genre_id}`,
+        label: `Жанр: ${genre?.name || appliedFilters.genre_id}`,
+        onRemove: () => updateParams({ genre_id: '' }),
       });
-    });
+    }
 
     if (appliedFilters.pub_year_from || appliedFilters.pub_year_to) {
       result.push({
@@ -423,41 +410,24 @@ function Books() {
         <select
           aria-label="Жанр"
           disabled={genres === null}
-          value={filters.genre_ids[0] ?? ''}
+          value={filters.genre_id}
           onChange={(e: ChangeEvent<HTMLSelectElement>) =>
-            handleGenreSelect(e.target.value)
+            setFilters((prev) => ({ ...prev, genre_id: e.target.value }))
           }
         >
           <option value="">Все жанры</option>
-          {genres?.map((genre) => (
+          {(genres ?? []).map((genre) => (
             <option key={genre.id} value={String(genre.id)}>
               {genre.name}
             </option>
           ))}
         </select>
 
-        <div className="filters__genres">
-          <span>Жанры:</span>
-          {genres === null ? (
-            <div role="alert" className="message message--error">
-              Не удалось загрузить жанры
-            </div>
-          ) : (
-            genres.map((genre) => {
-              const id = String(genre.id);
-              return (
-                <label key={id}>
-                  <input
-                    type="checkbox"
-                    checked={filters.genre_ids.includes(id)}
-                    onChange={() => toggleGenre(id)}
-                  />
-                  {genre.name}
-                </label>
-              );
-            })
-          )}
-        </div>
+        {genres === null && (
+          <div role="alert" className="message message--error">
+            Не удалось загрузить жанры
+          </div>
+        )}
 
         <input
           type="number"

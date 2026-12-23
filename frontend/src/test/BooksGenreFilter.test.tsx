@@ -61,7 +61,7 @@ describe('Books genre filter', () => {
     ] as never);
   });
 
-  it('отправляет один genre_id при выборе жанра чекбоксом', async () => {
+  it('отправляет genre_id при выборе жанра в селекте', async () => {
     const user = userEvent.setup();
 
     render(
@@ -72,8 +72,9 @@ describe('Books genre filter', () => {
 
     await screen.findByText('Атлас');
 
-    const fantasyCheckbox = await screen.findByLabelText('Фантастика');
-    await user.click(fantasyCheckbox);
+    const genreSelect = await screen.findByRole('combobox', { name: 'Жанр' });
+    await user.selectOptions(genreSelect, '10');
+    await user.click(screen.getByRole('button', { name: 'Найти' }));
 
     await waitFor(() => {
       expect(getBooksPage).toHaveBeenLastCalledWith(
@@ -91,7 +92,7 @@ describe('Books genre filter', () => {
     expect(lastArg).not.toHaveProperty('genre_ids');
   });
 
-  it('при выборе другого жанра заменяет genre_id, а не отправляет список', async () => {
+  it('при выборе другого жанра отправляет новый genre_id и не шлёт массив', async () => {
     const user = userEvent.setup();
 
     render(
@@ -102,11 +103,12 @@ describe('Books genre filter', () => {
 
     await screen.findByText('Атлас');
 
-    const fantasyCheckbox = await screen.findByLabelText('Фантастика');
-    const detectiveCheckbox = await screen.findByLabelText('Детектив');
+    const genreSelect = await screen.findByRole('combobox', { name: 'Жанр' });
+    await user.selectOptions(genreSelect, '10');
+    await user.click(screen.getByRole('button', { name: 'Найти' }));
 
-    await user.click(fantasyCheckbox);
-    await user.click(detectiveCheckbox);
+    await user.selectOptions(genreSelect, '20');
+    await user.click(screen.getByRole('button', { name: 'Найти' }));
 
     await waitFor(() => {
       expect(getBooksPage).toHaveBeenLastCalledWith(
